@@ -1,0 +1,7 @@
+{
+  "name": "runjindo",
+  "version": "0.1.0",
+  "description": "A pixel white Jindo dog (Baekgu) runs beside the working spinner, faster as more tokens stream",
+  "license": "MIT",
+  "types": "./types/index.d.ts"
+}
