@@ -212,9 +212,11 @@ export default function Dog(props: Props, surface: ClientSurface<State>) {
     latestTokens = props.tokens ?? 0
     if (surface.state === undefined) {
       surface.setState({ phase: 0, seen: latestTokens, history: [], t: 0 })
+      // Runs on when the terminal loses the focus (a click on another window);
+      // only the viewer's reduce-motion setting stops it.
       surface.every(TICK_MS, () => {
         const s = surface.state
-        if (!s || !surface.isWindowFocused || surface.isMotionReduced) return
+        if (!s || surface.isMotionReduced) return
         surface.setState(advance(s))
       })
     }

@@ -19,7 +19,7 @@ Resting above the prompt between turns:
 - Draws a 24-cell-wide, 6-row dog (white fur, light-gray shading, curled tail) to the left of the spinner line while a turn runs. The spinner text is unchanged.
 - Speed follows the token rate: streamed characters (reply, thinking, tool input) are counted at 4 characters per token over the last 1.5 seconds. This is an estimate, not the exact count Claude Code shows.
 - With no tokens streaming (a tool is running) the dog trots slowly. Each 60 tokens per second adds one stride per second, up to 4.5.
-- Each leg is animated as two bones with a stance-and-swing foot path, and the body, head and tail bob with the stride. Speed streaks appear behind the dog when it really runs. It rests while the terminal is not focused or reduced motion is on.
+- Each leg is animated as two bones with a stance-and-swing foot path, and the body, head and tail bob with the stride. Speed streaks appear behind the dog when it really runs. It keeps running when the terminal loses focus, and rests only while reduced motion is on.
 - Between turns the dog sits above the prompt, haunches on the ground, until the next turn starts.
 - Terminal only; other surfaces keep the plain spinner.
 
