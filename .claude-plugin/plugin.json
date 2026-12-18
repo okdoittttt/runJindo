@@ -1,7 +1,16 @@
 {
   "name": "runjindo",
-  "version": "0.1.0",
-  "description": "A pixel white Jindo dog (Baekgu) runs beside the working spinner, faster as more tokens stream",
+  "version": "0.2.0",
+  "description": "A pixel pet (a white Jindo dog or a gray tabby cat) runs beside the working spinner, faster as more tokens stream",
   "license": "MIT",
-  "types": "./types/index.d.ts"
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "character": {
+      "type": "string",
+      "title": "Character",
+      "description": "Who runs beside the spinner: jindo (a white Jindo dog) or catday (a gray tabby cat)",
+      "options": ["jindo", "catday"],
+      "default": "jindo"
+    }
+  }
 }

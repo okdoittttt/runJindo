@@ -1,43 +1,17 @@
-import type { ClientSurface } from 'claude-code'
+import { H, W, line, put, rect } from '../sprite.js'
+import type { Character, Px } from '../sprite.js'
 
-// A white Jindo dog in half-block pixel art: 2 pixel rows per terminal row.
-// 24 cells wide, 6 rows tall (12 px). The run is not a flip-book: each leg is two
-// bones whose foot follows a stance-and-swing path, while body, head and tail
-// bob along with the stride.
+// Baekgu, a white Jindo dog. The run is not a flip-book: each leg is two bones whose
+// foot follows a stance-and-swing path, while body, head and tail bob along with the
+// stride.
 
-const W = 24
-const H = 12
 const GROUND = 11
-const TICK_MS = 40
-const WINDOW_TICKS = 38 // token rate measured over about 1.5 s
-const BASE_STRIDES = 1.2 // strides per second with no tokens streaming (a trot)
-const TOKENS_PER_STRIDE = 60 // each 60 tokens/s adds one stride per second
-const MAX_STRIDES = 4.5
 
 const FUR = '#f4f1ea'
 const SHADE = '#b9b5ab'
 const BELLY = '#dcd8cc'
 const BLACK = '#1a1a1a'
 const PINK = '#ff7a90'
-const STREAK = '#8f8f8f'
-
-type Px = string | null
-type State = { phase: number; seen: number; history: readonly number[]; t: number }
-type Props = { tokens?: number; idle?: boolean }
-
-const grid = (): Px[] => new Array<Px>(W * H).fill(null)
-const put = (g: Px[], x: number, y: number, c: Px) => {
-  x = Math.round(x)
-  y = Math.round(y)
-  if (x >= 0 && y >= 0 && x < W && y < H) g[y * W + x] = c
-}
-const rect = (g: Px[], x: number, y: number, w: number, h: number, c: Px) => {
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) put(g, x + i, y + j, c)
-}
-const line = (g: Px[], x0: number, y0: number, x1: number, y1: number, c: Px) => {
-  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2))
-  for (let i = 0; i <= steps; i++) put(g, x0 + ((x1 - x0) * i) / steps, y0 + ((y1 - y0) * i) / steps, c)
-}
 
 const TAU = Math.PI * 2
 const BONE = 2.2 // length of each leg bone: about half the hip-to-ground gap, so a planted leg is nearly straight
@@ -165,85 +139,7 @@ const drawSit = (g: Px[], ox: number) => {
   tail.forEach(([tx, ty], i) => put(g, cx + tx, ty, i === 5 ? BELLY : FUR))
 }
 
-type Run = { text: string; color?: string; backgroundColor?: string }
-
-// Packs the grid into rows of equal-looking runs of ▀ ▄ half blocks.
-const toRows = (g: Px[]): Run[][] => {
-  const rows: Run[][] = []
-  for (let cy = 0; cy < H / 2; cy++) {
-    const row: Run[] = []
-    for (let x = 0; x < W; x++) {
-      const top = g[cy * 2 * W + x]
-      const bot = g[(cy * 2 + 1) * W + x]
-      let cell: Run
-      if (top && bot) cell = top === bot ? { text: '█', color: top } : { text: '▀', color: top, backgroundColor: bot }
-      else if (top) cell = { text: '▀', color: top }
-      else if (bot) cell = { text: '▄', color: bot }
-      else cell = { text: ' ' }
-      const last = row[row.length - 1]
-      if (last && last.color === cell.color && last.backgroundColor === cell.backgroundColor) last.text += cell.text
-      else row.push(cell)
-    }
-    rows.push(row)
-  }
-  return rows
-}
-
-// Latest total from props; the frame clock reads it.
-let latestTokens = 0
-
-const stridesFor = (history: readonly number[]): number => {
-  const seconds = (history.length * TICK_MS) / 1000
-  const perSecond = seconds > 0 ? history.reduce((a, b) => a + b, 0) / seconds : 0
-  return Math.min(MAX_STRIDES, BASE_STRIDES + perSecond / TOKENS_PER_STRIDE)
-}
-
-const advance = (s: State): State => {
-  const delta = Math.max(0, latestTokens - s.seen)
-  const history = [...s.history, delta].slice(-WINDOW_TICKS)
-  const phase = (s.phase + (stridesFor(history) * TICK_MS) / 1000) % 1
-  return { phase, seen: latestTokens, history, t: s.t + 1 }
-}
-
-export default function Dog(props: Props, surface: ClientSurface<State>) {
-  const { Box, Text } = surface.elements
-  const isIdle = props.idle === true
-  if (!isIdle) {
-    latestTokens = props.tokens ?? 0
-    if (surface.state === undefined) {
-      surface.setState({ phase: 0, seen: latestTokens, history: [], t: 0 })
-      // Runs on when the terminal loses the focus (a click on another window);
-      // only the viewer's reduce-motion setting stops it.
-      surface.every(TICK_MS, () => {
-        const s = surface.state
-        if (!s || surface.isMotionReduced) return
-        surface.setState(advance(s))
-      })
-    }
-  }
-  const s = surface.state ?? { phase: 0, seen: 0, history: [], t: 0 }
-  const strides = isIdle ? 0 : stridesFor(s.history)
-  const g = grid()
-  // speed streaks trail behind the dog once it really runs
-  if (strides > 2.8) {
-    const n = strides > 3.8 ? 3 : 2
-    for (let i = 0; i < n; i++) line(g, 0, 3 + i * 3, 1 + ((s.t + i * 2) % 2), 3 + i * 3, STREAK)
-  }
-  if (isIdle) drawSit(g, 2)
-  else drawRun(g, s.phase, 2)
-  const rows = toRows(g)
-
-  return (
-    <Box flexDirection="column" marginRight={2}>
-      {rows.map(row => (
-        <Box flexDirection="row">
-          {row.map(run => (
-            <Text color={run.color} backgroundColor={run.backgroundColor}>
-              {run.text}
-            </Text>
-          ))}
-        </Box>
-      ))}
-    </Box>
-  )
+export const jindo: Character = {
+  run: (g, phase) => drawRun(g, phase, 2),
+  sit: g => drawSit(g, 2),
 }
