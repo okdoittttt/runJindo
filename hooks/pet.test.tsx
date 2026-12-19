@@ -51,6 +51,51 @@ test('the dog keeps running after the terminal loses the focus', async ($, on) =
   await ui.unmount()
 })
 
+const BAND = {
+  plugin: 'runjindo',
+  component: 'AbovePrompt',
+  requestId: 'above-prompt',
+  surface: 'terminal',
+  props: {
+    hasSurvey: false,
+    isCollapsed: false,
+    isWorking: false,
+    maxRows: 10,
+    bodyColumns: 120,
+    scroll: { offset: 0, bodyRows: 10 },
+    view: {},
+  },
+} as const
+
+// A color only Catday has: its gray fur.
+const CAT_GRAY = '#79726d'
+
+test('the Jindo runs when no character is picked', async ($, on) => {
+  const { ui } = await mountDog($, on)
+  expect(JSON.stringify(await ui.drawn({ in: 'runjindo' }))).not.toContain(CAT_GRAY)
+  await ui.unmount()
+})
+
+test('Catday runs beside the spinner when picked', { options: { character: 'catday' } }, async ($, on) => {
+  const { ui, frame } = await mountDog($, on)
+  expect(JSON.stringify(await ui.drawn({ in: 'runjindo' }))).toContain(CAT_GRAY)
+  const before = await frame()
+  await ui.advance(200)
+  expect(await frame()).not.toBe(before)
+  await ui.unmount()
+})
+
+test('Catday rests above the prompt when picked', { options: { character: 'catday' } }, async ($, on) => {
+  on('ui.render', ($, e) => {
+    const { Text } = $.ui.resolve(e)
+
+    return <Text>engine</Text>
+  })
+  const ui = await $.ui.mount({ ...BAND })
+  expect(JSON.stringify(await ui.drawn({ in: 'runjindo-rest' }))).toContain(CAT_GRAY)
+  await ui.unmount()
+})
+
 test('the dog rests while reduced motion is on', async ($, on) => {
   const { ui, frame } = await mountDog($, on)
   await ui.setMotionReduced(true)

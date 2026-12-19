@@ -9,8 +9,11 @@ const WRITE_EVERY_CHARS = 40
 const tokens = atom({ plugin: 'runjindo', key: 'tokens' } as const, 0)
 const isWorking = atom({ plugin: 'runjindo', key: 'isWorking' } as const, false)
 
-export const register: Register = on => {
-  // The running dog lives on the spinner; between turns a resting dog stands above the prompt.
+export const register: Register = (on, options) => {
+  // Who runs and rests: the `character` option, picked in /config. A change reloads this module.
+  const character = typeof options.character === 'string' ? options.character : 'jindo'
+
+  // The running pet lives on the spinner; between turns a resting pet stays above the prompt.
   on('turn.start', async ($, e, next) => {
     await update($, isWorking, () => true)
 
@@ -33,7 +36,7 @@ export const register: Register = on => {
 
     return (
       <Box flexDirection="row">
-        <Client key="runjindo-rest" module="./dog.tsx" props={{ idle: true }} />
+        <Client key="runjindo-rest" module="./pet.tsx" props={{ idle: true, character }} />
       </Box>
     )
   })
@@ -66,7 +69,7 @@ export const register: Register = on => {
 
     return (
       <Box flexDirection="row">
-        <Client key="runjindo" module="./dog.tsx" props={{ tokens: total }} />
+        <Client key="runjindo" module="./pet.tsx" props={{ tokens: total, character }} />
         {line}
       </Box>
     )
